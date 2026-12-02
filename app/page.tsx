@@ -860,7 +860,7 @@ export default function BukuTamuPage() {
     doc.setFontSize(7);
     doc.setTextColor(21, 128, 61);
     doc.text('SUDAH HADIR', c2X + 4, cardY + 5.5);
-    doc.text(`${exportStats.persentase}%`, c2X + cardW - 4, cardY + 5.5, { align: 'right' });
+    doc.text(`${exportStats.persen}%`, c2X + cardW - 4, cardY + 5.5, { align: 'right' });
 
     doc.setFontSize(13);
     doc.setTextColor(20, 83, 45);
@@ -872,7 +872,7 @@ export default function BukuTamuPage() {
     const barH = 1.8;
     doc.setFillColor(220, 252, 231);
     doc.roundedRect(barX, barY, barW, barH, 0.9, 0.9, 'F');
-    const fillW = Math.max(0, Math.min(barW, (barW * exportStats.persentase) / 100));
+    const fillW = Math.max(0, Math.min(barW, (barW * exportStats.persen) / 100));
     if (fillW > 0) {
       doc.setFillColor(22, 163, 74);
       doc.roundedRect(barX, barY, fillW, barH, 0.9, 0.9, 'F');
@@ -960,23 +960,23 @@ export default function BukuTamuPage() {
           if (data.column.index === 5) {
             const val = String(data.cell.raw || '');
             if (val === 'Hadir') {
-              data.cell.fillColor = [220, 252, 231];
-              data.cell.textColor = [21, 128, 61];
-              data.cell.fontStyle = 'bold';
+              data.cell.styles.fillColor = [220, 252, 231];
+              data.cell.styles.textColor = [21, 128, 61];
+              data.cell.styles.fontStyle = 'bold';
             } else {
-              data.cell.fillColor = [254, 249, 195];
-              data.cell.textColor = [146, 64, 14];
-              data.cell.fontStyle = 'bold';
+              data.cell.styles.fillColor = [254, 249, 195];
+              data.cell.styles.textColor = [146, 64, 14];
+              data.cell.styles.fontStyle = 'bold';
             }
           }
           if (data.column.index === 3) {
             const infoVal = String(data.cell.raw || '');
             if (infoVal === 'VIP') {
-              data.cell.fillColor = [59, 10, 18];
-              data.cell.textColor = [255, 255, 255];
-              data.cell.fontStyle = 'bold';
+              data.cell.styles.fillColor = [59, 10, 18];
+              data.cell.styles.textColor = [255, 255, 255];
+              data.cell.styles.fontStyle = 'bold';
             } else if (infoVal === 'NON') {
-              data.cell.textColor = [87, 83, 78];
+              data.cell.styles.textColor = [87, 83, 78];
             }
           }
         }
@@ -1069,173 +1069,136 @@ export default function BukuTamuPage() {
 
     const todayStr = now.toISOString().slice(0, 10);
     doc.save(`Laporan_Buku_Tamu_Lucky_Ananda_${todayStr}.pdf`);
-    showToast('success', 'Laporan PDF (.pdf) profesional berhasil diunduh.');
-  };
-
-  const formatWaktu = (isoString: string | null) => {
-    if (!isoString) return '-';
-    return new Date(isoString).toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
+    showToast('success', 'Laporan PDF (.pdf) berhasil diunduh.');
   };
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white gap-3 px-4">
-        <Loader2 className="w-8 h-8 animate-spin text-[#7F1D1D]" />
-        <p className="text-xs font-medium tracking-widest uppercase text-[#7F1D1D]/70 text-center">
-          Memuat Buku Tamu...
-        </p>
+      <div className="min-h-screen flex items-center justify-center bg-[#fff8fa] text-rose-950">
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-4 shadow-sm border border-rose-100">
+          <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
+          <span className="text-sm font-medium">Memeriksa sesi panitia...</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white text-stone-800 selection:bg-[#F4A8BD]/40 selection:text-[#4A0404] overflow-x-clip">
+    <div className="min-h-screen bg-gradient-to-b from-[#fff5f7] via-[#fffafc] to-[#fdf6f8] text-stone-800 pb-14">
       {toast && (
-        <div
-          className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium border transition-all ${
-            toast.type === 'success'
-              ? 'bg-[#00A859] text-white border-[#22C55E]'
-              : 'bg-red-600 text-white border-red-500'
-          }`}
-        >
-          {toast.type === 'success' ? (
-            <span className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
-              <Check className="w-3.5 h-3.5" />
-            </span>
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          )}
-          <span className="leading-snug">{toast.text}</span>
+        <div className="fixed top-4 right-4 z-50 max-w-sm">
+          <div
+            className={`flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg border ${
+              toast.type === 'success'
+                ? 'bg-emerald-950 text-emerald-50 border-emerald-800'
+                : 'bg-rose-950 text-rose-50 border-rose-800'
+            }`}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+            ) : (
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-rose-400" />
+            )}
+            <span>{toast.text}</span>
+          </div>
         </div>
       )}
 
-      <header className="bg-white/95 backdrop-blur-xs border-b border-[#F4A8BD]/60 sticky top-0 z-20 shadow-2xs">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#4A0404] via-[#7F1D1D] via-[#B82548] to-[#F4A8BD]" />
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-[11px] sm:text-sm font-semibold uppercase tracking-[0.1em] sm:tracking-[0.14em] text-[#4A0404] truncate">
-              Lucky Tiyas Nugroho <span className="text-[#B82548] font-normal">&</span>{' '}
-              <span className="text-[#7F1D1D]">Ananda Martha Aulia</span>
+      <header className="bg-[#3b0a12] text-white border-b border-rose-900/60 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-900/70 border border-rose-700/50 px-3 py-0.5 text-[11px] font-semibold tracking-wider uppercase text-rose-200 mb-1">
+              <Sparkles className="h-3 w-3 text-rose-300" />
+              Buku Tamu Digital • 6 Desember 2026
+            </div>
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+              Lucky Tiyas Nugroho & Ananda Martha Aulia
             </h1>
-            <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-[#007A40] bg-[#E8FBF1] border border-[#22C55E]/40 px-2 py-0.5 rounded-full font-medium shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00A859] animate-pulse" />
-              Realtime
-            </span>
+            {userEmail && (
+              <p className="text-xs text-rose-200/80 mt-0.5">
+                Panitia aktif: <span className="font-medium text-white">{userEmail}</span>
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden lg:inline text-xs font-medium text-[#7F1D1D]/80 pr-2.5 border-r border-[#F4A8BD]/70">
-              {userEmail}
-            </span>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
+              type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#4A0404] bg-[#FFF2F6] hover:bg-[#FDE0E8] border border-[#F4A8BD] rounded-lg transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 text-xs font-semibold transition cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5 text-[#7F1D1D]" />
-              <span>Keluar</span>
+              <LogOut className="h-3.5 w-3.5" />
+              Keluar
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-6">
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="group rounded-2xl p-4 sm:p-5 bg-[#FFF2F6] border border-[#F4A8BD]/80 shadow-xs hover:shadow-md hover:border-[#B82548]/65 hover:ring-1 hover:ring-[#9F1239]/15 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#4A0404] via-[#7F1D1D] via-[#B82548] to-[#F4A8BD]" />
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] sm:text-xs font-bold text-[#7F1D1D] uppercase tracking-wider">
-                  Total Undangan
-                </p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-[#4A0404]">{stats.total}</p>
-                  <span className="text-xs text-[#7F1D1D]/75 font-medium">tamu</span>
-                </div>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-[#7F1D1D] border border-[#F4A8BD] shadow-2xs flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shrink-0">
-                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-2xl bg-white border border-rose-100 p-4 shadow-xs flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-900/70">
+                Total Tamu
+              </p>
+              <p className="text-2xl font-bold text-rose-950 mt-1">{stats.total}</p>
+              <p className="text-xs text-stone-500 mt-0.5">Seluruh data terdaftar</p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center">
+              <Users className="h-5 w-5" />
             </div>
           </div>
 
-          <div className="group rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#E8FBF1] via-[#D1F7E3] to-[#B7F0D2] border border-[#22C55E]/50 shadow-xs hover:shadow-md hover:border-[#00A859]/75 hover:ring-1 hover:ring-[#007A40]/15 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#007A40] via-[#00A859] to-[#22C55E]" />
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] sm:text-xs font-bold text-[#007A40] uppercase tracking-wider">
-                  Sudah Hadir
-                </p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-[#006837]">{stats.hadir}</p>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#00A859] text-white border border-[#22C55E]/60 shadow-2xs">
-                    {stats.persentase}%
-                  </span>
-                </div>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#00A859] text-white border border-[#22C55E]/60 shadow-2xs flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shrink-0">
-                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
+          <div className="rounded-2xl bg-white border border-emerald-100 p-4 shadow-xs flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-800/80">
+                Sudah Hadir
+              </p>
+              <p className="text-2xl font-bold text-emerald-700 mt-1">{stats.hadir}</p>
+              <p className="text-xs text-emerald-700/80 mt-0.5">
+                {stats.persentase}% tingkat kehadiran
+              </p>
             </div>
-            <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/80 overflow-hidden border border-[#22C55E]/30">
-              <div
-                className="h-full bg-[#00A859] rounded-full transition-all duration-300"
-                style={{ width: `${stats.persentase}%` }}
-              />
+            <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="h-5 w-5" />
             </div>
           </div>
 
-          <div className="group rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-amber-50 via-[#FEF3C7] to-yellow-100/90 border border-amber-300/90 shadow-xs hover:shadow-md hover:border-amber-500/75 hover:ring-1 hover:ring-amber-700/15 hover:-translate-y-0.5 transition-all duration-200 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300" />
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] sm:text-xs font-bold text-amber-900 uppercase tracking-wider">
-                  Belum Hadir
-                </p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-amber-950">{stats.belum}</p>
-                  <span className="text-xs text-amber-900/80 font-semibold">menunggu</span>
-                </div>
-              </div>
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-400 text-amber-950 border border-amber-300 shadow-2xs flex items-center justify-center transition-transform duration-200 group-hover:scale-105 shrink-0">
-                <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
+          <div className="rounded-2xl bg-white border border-amber-100 p-4 shadow-xs flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800/80">
+                Belum Hadir
+              </p>
+              <p className="text-2xl font-bold text-amber-700 mt-1">{stats.belum}</p>
+              <p className="text-xs text-stone-500 mt-0.5">Menunggu check-in</p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Clock className="h-5 w-5" />
             </div>
           </div>
         </section>
 
-        <section className="rounded-2xl p-3.5 sm:p-5 bg-white border border-[#9F1239]/55 ring-1 ring-[#4A0404]/10 shadow-2xs hover:shadow-md hover:border-[#7F1D1D]/80 hover:ring-2 hover:ring-[#9F1239]/15 transition-all duration-200 space-y-3.5 sm:space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <section className="rounded-2xl bg-white border border-rose-100 p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#E11D48]/80 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ketik nama tamu, relasi, info, atau souvenir..."
-                className="w-full pl-10 pr-9 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#F43F5E] focus:border-[#E11D48] transition"
+                placeholder="Cari nama tamu, relasi, VIP/NON, atau souvenir..."
+                className="w-full rounded-xl border border-stone-200 bg-stone-50/60 focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-100 pl-10 pr-4 py-2.5 text-sm outline-none transition"
               />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="text-[#E11D48]/70 hover:text-[#9F1239] absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
-                  aria-label="Hapus pencarian"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={openAddModal}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs hover:shadow transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
               >
-                <UserPlus className="w-4 h-4 shrink-0" />
-                <span>Tambah Tamu</span>
+                <UserPlus className="h-4 w-4" />
+                Tambah Tamu
               </button>
 
               <input
@@ -1246,65 +1209,47 @@ export default function BukuTamuPage() {
                 className="hidden"
               />
               <button
-                onClick={() => fileInputRef.current?.click()}
+                type="button"
                 disabled={importing}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-[#00A859] hover:bg-[#008F4C] disabled:opacity-60 text-white border border-[#22C55E] text-xs sm:text-sm font-semibold rounded-xl shadow-xs hover:shadow transition cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-60"
               >
                 {importing ? (
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <Loader2 className="h-4 w-4 animate-spin text-rose-600" />
                 ) : (
-                  <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
                 )}
-                <span>{importing ? 'Mengimpor...' : 'Import Excel'}</span>
+                {importing ? 'Mengimpor...' : 'Import Excel'}
               </button>
 
-              <div className="relative w-full sm:w-auto" ref={exportMenuRef}>
+              <div className="relative" ref={exportMenuRef}>
                 <button
                   type="button"
                   onClick={() => setExportMenuOpen((prev) => !prev)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-white hover:bg-[#FFF2F6] text-[#9F1239] border border-[#F4A8BD] text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/70 text-rose-900 px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-[#E11D48] shrink-0" />
-                  <span>Export Laporan</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#7F1D1D] transition-transform duration-150 ${
-                      exportMenuOpen ? 'rotate-180' : ''
-                    }`}
-                  />
+                  <Download className="h-4 w-4" />
+                  Export
+                  <ChevronDown className="h-3.5 w-3.5" />
                 </button>
 
                 {exportMenuOpen && (
-                  <div className="absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 sm:w-56 rounded-2xl bg-white border border-[#F4A8BD] shadow-xl py-1.5 z-30">
+                  <div className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white border border-stone-200 shadow-lg py-1.5 z-30">
                     <button
                       type="button"
                       onClick={handleExportExcel}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#4A0404] hover:bg-[#FFF2F6] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm text-stone-700 hover:bg-rose-50 transition cursor-pointer"
                     >
-                      <span className="w-7 h-7 rounded-lg bg-[#E8FBF1] text-[#007A40] border border-[#22C55E]/40 flex items-center justify-center shrink-0">
-                        <FileSpreadsheet className="w-4 h-4" />
-                      </span>
-                      <div>
-                        <p>Export Excel (.xlsx)</p>
-                        <p className="text-[11px] font-normal text-stone-500">
-                          Format spreadsheet rapi
-                        </p>
-                      </div>
+                      <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                      Export Excel (.xlsx)
                     </button>
-
                     <button
                       type="button"
                       onClick={handleExportPdf}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#4A0404] hover:bg-[#FFF2F6] flex items-center gap-2.5 transition cursor-pointer"
+                      className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs sm:text-sm text-stone-700 hover:bg-rose-50 transition cursor-pointer"
                     >
-                      <span className="w-7 h-7 rounded-lg bg-[#FFF0F4] text-[#E11D48] border border-[#F4A8BD] flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </span>
-                      <div>
-                        <p>Export PDF (.pdf)</p>
-                        <p className="text-[11px] font-normal text-stone-500">
-                          Siap cetak & arsip resmi
-                        </p>
-                      </div>
+                      <FileText className="h-4 w-4 text-rose-600" />
+                      Export PDF (.pdf)
                     </button>
                   </div>
                 )}
@@ -1312,440 +1257,368 @@ export default function BukuTamuPage() {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-[#F4A8BD]/70">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-[11px] sm:text-xs font-semibold text-[#BE123C] uppercase tracking-wider mr-1">
-                Keterangan:
-              </span>
-              {(
-                [
-                  { id: 'all', label: `Semua (${stats.total})` },
-                  { id: 'hadir', label: `Hadir (${stats.hadir})` },
-                  { id: 'belum', label: `Belum (${stats.belum})` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                    statusFilter === tab.id
-                      ? 'bg-[#E11D48] text-white shadow-xs'
-                      : 'bg-white text-[#9F1239] border border-[#F4A8BD] hover:bg-[#FFF2F6]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1 border-t border-stone-100">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 mr-1">
+              <Filter className="h-3.5 w-3.5" />
+              Filter:
+            </span>
+
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as 'all' | 'hadir' | 'belum')
+              }
+              className="rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 outline-none focus:border-rose-400"
+            >
+              <option value="all">Semua Kehadiran</option>
+              <option value="hadir">Sudah Hadir</option>
+              <option value="belum">Belum Hadir</option>
+            </select>
+
+            <select
+              value={relasiFilter}
+              onChange={(e) => setRelasiFilter(e.target.value)}
+              className="rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 outline-none focus:border-rose-400"
+            >
+              <option value="all">Semua Relasi</option>
+              {uniqueRelasi.map((rel) => (
+                <option key={rel} value={rel}>
+                  {rel}
+                </option>
               ))}
-            </div>
+            </select>
 
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-              <Filter className="hidden sm:block w-3.5 h-3.5 text-[#E11D48]" />
+            <select
+              value={infoFilter}
+              onChange={(e) => setInfoFilter(e.target.value)}
+              className="rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 outline-none focus:border-rose-400"
+            >
+              <option value="all">Semua Info (VIP/NON)</option>
+              {uniqueInfo.map((inf) => (
+                <option key={inf} value={inf}>
+                  {inf}
+                </option>
+              ))}
+            </select>
 
-              <select
-                aria-label="Filter Relasi"
-                value={relasiFilter}
-                onChange={(e) => setRelasiFilter(e.target.value)}
-                className="text-xs font-semibold border border-[#F4A8BD] rounded-xl px-2.5 py-1.5 bg-white text-[#9F1239] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#F43F5E]"
+            <select
+              value={souvenirFilter}
+              onChange={(e) => setSouvenirFilter(e.target.value)}
+              className="rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 outline-none focus:border-rose-400"
+            >
+              <option value="all">Semua Souvenir</option>
+              {uniqueSouvenir.map((souv) => (
+                <option key={souv} value={souv}>
+                  {souv}
+                </option>
+              ))}
+            </select>
+
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
               >
-                <option value="all">Semua Relasi</option>
-                {uniqueRelasi.map((rel) => (
-                  <option key={rel} value={rel}>
-                    {rel}
-                  </option>
-                ))}
-              </select>
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            )}
 
-              <select
-                aria-label="Filter Info"
-                value={infoFilter}
-                onChange={(e) => setInfoFilter(e.target.value)}
-                className="text-xs font-semibold border border-[#F4A8BD] rounded-xl px-2.5 py-1.5 bg-white text-[#9F1239] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#F43F5E]"
-              >
-                <option value="all">Semua Info</option>
-                {uniqueInfo.map((inf) => (
-                  <option key={inf} value={inf}>
-                    {inf}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label="Filter Souvenir"
-                value={souvenirFilter}
-                onChange={(e) => setSouvenirFilter(e.target.value)}
-                className="text-xs font-semibold border border-[#F4A8BD] rounded-xl px-2.5 py-1.5 bg-white text-[#9F1239] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#F43F5E]"
-              >
-                <option value="all">Semua Souvenir</option>
-                {uniqueSouvenir.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-
-              {hasActiveFilter && (
-                <button
-                  onClick={resetFilters}
-                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#7F1D1D] bg-white hover:bg-[#FFF2F6] border border-[#F4A8BD] transition cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
+            <span className="ml-auto text-xs text-stone-500">
+              Menampilkan <strong className="text-stone-800">{filteredGuests.length}</strong> dari{' '}
+              <strong className="text-stone-800">{guests.length}</strong> tamu
+            </span>
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white border border-[#F4A8BD]/80 shadow-sm hover:shadow-md hover:border-[#B82548]/65 hover:ring-1 hover:ring-[#9F1239]/15 transition-all duration-200 overflow-hidden">
-          <div className="px-4 sm:px-5 py-3 bg-[#FFF5F8] border-b border-[#F4A8BD]/70 flex items-center justify-between gap-2 text-xs text-[#7F1D1D]">
-            <span>
-              Menampilkan <strong className="text-[#4A0404]">{filteredGuests.length}</strong> dari{' '}
-              <strong className="text-[#4A0404]">{stats.total}</strong> tamu
-            </span>
-            <span className="hidden lg:inline text-[#B82548]">
-              Klik tombol status pada kolom Keterangan untuk mencatat kehadiran
-            </span>
-          </div>
+        <section className="space-y-3">
+          {loadingGuests ? (
+            <div className="rounded-2xl bg-white border border-rose-100 p-10 text-center text-stone-500 flex flex-col items-center justify-center gap-2">
+              <Loader2 className="h-6 w-6 animate-spin text-rose-600" />
+              <span className="text-sm">Memuat daftar tamu...</span>
+            </div>
+          ) : filteredGuests.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-rose-100 p-10 text-center space-y-2">
+              <p className="text-sm font-semibold text-stone-700">
+                Tidak ada data tamu yang cocok dengan filter saat ini.
+              </p>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset Semua Filter
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="hidden md:block rounded-2xl bg-white border border-rose-100 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-rose-950 text-rose-50 text-xs uppercase tracking-wider">
+                        <th className="py-3.5 px-3 text-center w-14">No</th>
+                        <th className="py-3.5 px-4">Nama Tamu</th>
+                        <th className="py-3.5 px-3">Relasi</th>
+                        <th className="py-3.5 px-3 text-center w-24">Info</th>
+                        <th className="py-3.5 px-3 text-center w-28">Souvenir</th>
+                        <th className="py-3.5 px-3 text-center w-36">Kehadiran</th>
+                        <th className="py-3.5 px-3 text-center w-40">Waktu Hadir</th>
+                        <th className="py-3.5 px-4 text-right w-28">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 text-sm">
+                      {filteredGuests.map((guest, idx) => {
+                        const isHadir = Boolean(guest.keterangan);
+                        const infoLabel = formatInfoVipValue(guest.info || '') || '-';
+                        const souvenirLabel =
+                          formatSouvenirValue(guest.souvenir || '') || '-';
+                        const relasiLabel = formatRelasiValue(guest.relasi || '') || '-';
 
-          {/* Tampilan Kartu Khusus HP / Mobile */}
-          <div className="md:hidden divide-y divide-[#F4A8BD]/50">
-            {loadingGuests && guests.length === 0 ? (
-              <div className="py-12 px-4 text-center text-xs text-[#7F1D1D]">
-                <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#B82548]" />
-                Memuat daftar tamu...
+                        return (
+                          <tr
+                            key={guest.id}
+                            className={`transition ${
+                              isHadir ? 'bg-emerald-50/35 hover:bg-emerald-50/60' : 'hover:bg-rose-50/30'
+                            }`}
+                          >
+                            <td className="py-3 px-3 text-center font-semibold text-stone-500">
+                              {idx + 1}
+                            </td>
+                            <td className="py-3 px-4 font-semibold text-stone-900">
+                              {guest.nama}
+                            </td>
+                            <td className="py-3 px-3 text-stone-600">{relasiLabel}</td>
+                            <td className="py-3 px-3 text-center">
+                              {infoLabel === 'VIP' ? (
+                                <span className="inline-flex items-center rounded-full bg-rose-950 text-white px-2.5 py-0.5 text-xs font-bold">
+                                  VIP
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center rounded-full bg-stone-100 text-stone-600 px-2.5 py-0.5 text-xs font-medium">
+                                  {infoLabel}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span className="inline-flex items-center rounded-lg bg-rose-50 text-rose-900 border border-rose-100 px-2.5 py-0.5 text-xs font-semibold">
+                                {souvenirLabel}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => setConfirmGuest(guest)}
+                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                                  isHadir
+                                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                    : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                                }`}
+                              >
+                                <span
+                                  className={`h-4 w-4 rounded-full flex items-center justify-center ${
+                                    isHadir
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'border border-amber-500 bg-white'
+                                  }`}
+                                >
+                                  {isHadir && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                                </span>
+                                {isHadir ? 'Hadir' : 'Belum Hadir'}
+                              </button>
+                            </td>
+                            <td className="py-3 px-3 text-center text-xs text-stone-500">
+                              {guest.waktu
+                                ? new Date(guest.waktu).toLocaleString('id-ID', {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                  })
+                                : '-'}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(guest)}
+                                  title="Edit tamu"
+                                  className="p-1.5 rounded-lg text-stone-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+                                >
+                                  <Edit3 className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingGuest(guest)}
+                                  title="Hapus tamu"
+                                  className="p-1.5 rounded-lg text-stone-500 hover:text-red-700 hover:bg-red-50 transition cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            ) : filteredGuests.length === 0 ? (
-              <div className="py-12 px-4 text-center text-xs text-[#7F1D1D]">
-                {guests.length === 0
-                  ? 'Belum ada data tamu. Klik "Import Excel" atau "Tambah Tamu" untuk memulai.'
-                  : 'Tidak ada data tamu yang cocok dengan pencarian atau filter.'}
-              </div>
-            ) : (
-              filteredGuests.map((guest, index) => {
-                const infoBadge = formatInfoVipValue(guest.info || '');
-                const souvenirLabel = formatSouvenirValue(guest.souvenir || '');
-                const relasiLabel = formatRelasiValue(guest.relasi || '');
-                const isHadir = Boolean(guest.keterangan);
 
-                return (
-                  <div
-                    key={guest.id}
-                    className={`p-3.5 space-y-2.5 ${
-                      isHadir ? 'bg-[#F6FEF9] border-l-4 border-l-[#00A859]' : 'bg-white'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[11px] font-bold text-[#B82548]">
-                            #{index + 1}
+              <div className="grid grid-cols-1 gap-3 md:hidden">
+                {filteredGuests.map((guest, idx) => {
+                  const isHadir = Boolean(guest.keterangan);
+                  const infoLabel = formatInfoVipValue(guest.info || '') || '-';
+                  const souvenirLabel = formatSouvenirValue(guest.souvenir || '') || '-';
+                  const relasiLabel = formatRelasiValue(guest.relasi || '') || '-';
+
+                  return (
+                    <div
+                      key={guest.id}
+                      className={`rounded-2xl border p-4 shadow-xs space-y-3 ${
+                        isHadir
+                          ? 'bg-emerald-50/40 border-emerald-200/80'
+                          : 'bg-white border-rose-100'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] font-bold text-rose-800/70">
+                            #{idx + 1}
                           </span>
-                          <p className="font-bold text-[#4A0404] text-[15px] leading-snug break-words">
+                          <h3 className="text-base font-bold text-stone-900">
                             {guest.nama}
-                          </p>
-                          {infoBadge && (
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide border ${
-                                infoBadge === 'VIP'
-                                  ? 'bg-[#4A0404] text-white border-[#7F1D1D]'
-                                  : 'bg-stone-100 text-stone-700 border-stone-300'
-                              }`}
-                            >
-                              {infoBadge}
-                            </span>
-                          )}
+                          </h3>
+                          <p className="text-xs text-stone-500">{relasiLabel}</p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs">
-                          {relasiLabel && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#FFF5F8] border border-[#F4A8BD] text-[#7F1D1D] text-[11px] font-medium">
-                              {relasiLabel}
+                        <div className="flex items-center gap-1">
+                          {infoLabel === 'VIP' && (
+                            <span className="rounded-full bg-rose-950 text-white px-2.5 py-0.5 text-[11px] font-bold">
+                              VIP
                             </span>
                           )}
-                          {souvenirLabel && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FFF0F4] border border-[#F4A8BD] text-[#7F1D1D] text-[11px] font-medium">
-                              <Sparkles className="w-3 h-3 text-[#B82548]" />
-                              {souvenirLabel}
-                            </span>
-                          )}
-                          <span className="text-[11px] text-stone-500 font-mono">
-                            {isHadir ? `Hadir ${formatWaktu(guest.waktu)}` : 'Belum hadir'}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(guest)}
+                            className="p-2 rounded-xl text-stone-500 hover:bg-stone-100 cursor-pointer"
+                          >
+                            <Edit3 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingGuest(guest)}
+                            className="p-2 rounded-xl text-stone-500 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-0.5 shrink-0">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
+                        <div className="text-xs text-stone-600 space-y-0.5">
+                          <div>
+                            Souvenir:{' '}
+                            <strong className="text-rose-900">{souvenirLabel}</strong>
+                          </div>
+                          {guest.waktu && (
+                            <div className="text-[11px] text-stone-400">
+                              {new Date(guest.waktu).toLocaleString('id-ID', {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })}
+                            </div>
+                          )}
+                        </div>
+
                         <button
-                          onClick={() => openEditModal(guest)}
-                          className="p-2 text-[#7F1D1D] hover:bg-[#FFF2F6] rounded-lg transition cursor-pointer"
-                          title="Edit data tamu"
-                          aria-label={`Edit ${guest.nama}`}
+                          type="button"
+                          onClick={() => setConfirmGuest(guest)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                            isHadir
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                          }`}
                         >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => setDeletingGuest(guest)}
-                          className="p-2 text-[#7F1D1D] hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
-                          title="Hapus data tamu"
-                          aria-label={`Hapus ${guest.nama}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
+                          {isHadir ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 stroke-[3]" />
+                              Hadir
+                            </>
+                          ) : (
+                            'Konfirmasi Hadir'
+                          )}
                         </button>
                       </div>
                     </div>
-
-                    <button
-                      onClick={() => setConfirmGuest(guest)}
-                      className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer shadow-2xs ${
-                        isHadir
-                          ? 'bg-[#00A859] text-white border border-[#22C55E] hover:bg-[#008F4C]'
-                          : 'bg-[#FFF5F8] text-[#7F1D1D] border border-[#F4A8BD] hover:bg-[#FFE4E6]'
-                      }`}
-                    >
-                      {isHadir ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 shrink-0" />
-                          <span>Sudah Hadir • Ketuk untuk ubah</span>
-                        </>
-                      ) : (
-                        <>
-                          <Clock className="w-4 h-4 text-[#B82548] shrink-0" />
-                          <span>Konfirmasi Kehadiran</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Tampilan Tabel Tablet & Desktop */}
-          <div className="hidden md:block overflow-x-auto max-h-[68vh]">
-            <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 z-10 shadow-2xs">
-                <tr className="bg-[#E11D48] text-white border-b border-[#BE123C] text-[11px] font-semibold uppercase tracking-wider">
-                  <th className="py-3.5 px-4 w-14 text-center">No</th>
-                  <th className="py-3.5 px-4">Nama Tamu</th>
-                  <th className="py-3.5 px-4">Relasi</th>
-                  <th className="py-3.5 px-4">Info</th>
-                  <th className="py-3.5 px-4">Souvenir</th>
-                  <th className="py-3.5 px-4">Keterangan</th>
-                  <th className="py-3.5 px-4">Waktu Hadir</th>
-                  <th className="py-3.5 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F4A8BD]/45 text-sm">
-                {loadingGuests && guests.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-14 text-center text-[#7F1D1D] bg-white">
-                      <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#B82548]" />
-                      Memuat daftar tamu...
-                    </td>
-                  </tr>
-                ) : filteredGuests.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-14 text-center text-[#7F1D1D] bg-white">
-                      {guests.length === 0
-                        ? 'Belum ada data tamu. Klik "Import Excel" atau "Tambah Tamu" untuk memulai.'
-                        : 'Tidak ada data tamu yang cocok dengan pencarian atau filter.'}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredGuests.map((guest, index) => {
-                    const isEven = index % 2 === 1;
-                    const infoBadge = formatInfoVipValue(guest.info || '');
-                    const souvenirLabel = formatSouvenirValue(guest.souvenir || '');
-                    const relasiLabel = formatRelasiValue(guest.relasi || '');
-                    const isHadir = Boolean(guest.keterangan);
-
-                    return (
-                      <tr
-                        key={guest.id}
-                        className={`group/row transition-colors duration-150 ${
-                          isEven ? 'bg-[#FFF3F6]' : 'bg-white'
-                        } hover:bg-[#FFE4E6]/75 ${
-                          isHadir
-                            ? 'border-l-4 border-l-[#00A859]'
-                            : 'border-l-4 border-l-transparent hover:border-l-[#B82548]'
-                        }`}
-                      >
-                        <td className="py-3.5 px-4 text-center text-xs font-semibold text-[#B82548]">
-                          {index + 1}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span className="font-semibold text-[#4A0404] text-[15px] group-hover/row:text-[#9F1239] transition-colors">
-                            {guest.nama}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {relasiLabel ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-[#F4A8BD] group-hover/row:border-[#B82548]/60 text-[#7F1D1D] text-xs font-medium shadow-2xs transition-colors">
-                              {relasiLabel}
-                            </span>
-                          ) : (
-                            <span className="text-stone-400">-</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {infoBadge ? (
-                            <span
-                              className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold tracking-wide border shadow-2xs ${
-                                infoBadge === 'VIP'
-                                  ? 'bg-[#4A0404] text-white border-[#7F1D1D]'
-                                  : 'bg-stone-100 text-stone-700 border-stone-300'
-                              }`}
-                            >
-                              {infoBadge}
-                            </span>
-                          ) : (
-                            <span className="text-stone-400">-</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-stone-700">
-                          {souvenirLabel ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7F1D1D] bg-[#FFF0F4] border border-[#F4A8BD] group-hover/row:border-[#B82548]/60 px-2.5 py-1 rounded-lg shadow-2xs transition-colors">
-                              <Sparkles className="w-3 h-3 text-[#B82548]" />
-                              {souvenirLabel}
-                            </span>
-                          ) : (
-                            <span className="text-stone-400">-</span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <button
-                            onClick={() => setConfirmGuest(guest)}
-                            className={`w-28 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer shadow-2xs ${
-                              isHadir
-                                ? 'bg-[#00A859] text-white border border-[#22C55E] hover:bg-[#008F4C]'
-                                : 'bg-white text-[#7F1D1D] border border-[#F4A8BD] hover:bg-[#FFF0F4]'
-                            }`}
-                          >
-                            {isHadir ? (
-                              <>
-                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                                <span>Hadir</span>
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="w-3.5 h-3.5 text-[#B82548] shrink-0" />
-                                <span>Konfirmasi</span>
-                              </>
-                            )}
-                          </button>
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-stone-600 font-mono">
-                          {formatWaktu(guest.waktu)}
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              onClick={() => openEditModal(guest)}
-                              className="p-2 text-[#7F1D1D]/75 hover:text-[#4A0404] hover:bg-white rounded-lg transition cursor-pointer"
-                              title="Edit data tamu"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => setDeletingGuest(guest)}
-                              className="p-2 text-[#7F1D1D]/75 hover:text-red-600 hover:bg-white rounded-lg transition cursor-pointer"
-                              title="Hapus data tamu"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </section>
       </main>
 
       {confirmGuest && (
-        <div className="fixed inset-0 z-40 bg-[#4A0404]/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#F4A8BD] space-y-5">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl border border-rose-100 space-y-4">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-[#B82548]">
-                  Verifikasi Kehadiran
-                </span>
-                <h2 className="text-lg font-bold text-[#4A0404] mt-0.5">
+                <h3 className="text-base font-bold text-stone-900">
                   Konfirmasi Kehadiran Tamu
-                </h2>
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Perbarui status check-in tamu di buku tamu digital
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setConfirmGuest(null)}
-                className="text-stone-400 hover:text-[#4A0404] cursor-pointer"
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="bg-[#FFF5F8] rounded-xl p-4 space-y-2.5 text-sm border border-[#F4A8BD]/80">
-              <div className="flex justify-between gap-4">
-                <span className="text-stone-500">Nama Tamu</span>
-                <span className="font-bold text-[#4A0404] text-right">{confirmGuest.nama}</span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-stone-500">Relasi</span>
-                <span className="font-medium text-stone-800 text-right">
-                  {formatRelasiValue(confirmGuest.relasi || '') || '-'}
-                </span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-stone-500">Info</span>
-                <span className="font-bold text-[#4A0404]">
-                  {formatInfoVipValue(confirmGuest.info || '') || '-'}
-                </span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-stone-500">Souvenir</span>
-                <span className="font-medium text-stone-800">
-                  {formatSouvenirValue(confirmGuest.souvenir || '') || '-'}
-                </span>
-              </div>
-              <div className="flex justify-between gap-4 pt-2 border-t border-[#F4A8BD]/70">
-                <span className="text-stone-500">Keterangan Saat Ini</span>
-                <span
-                  className={`font-semibold ${
-                    confirmGuest.keterangan ? 'text-[#007A40]' : 'text-[#7F1D1D]'
-                  }`}
-                >
-                  {confirmGuest.keterangan ? 'Sudah Hadir' : 'Belum Hadir'}
-                </span>
-              </div>
+            <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-3.5 text-sm">
+              <p className="font-bold text-rose-950">{confirmGuest.nama}</p>
+              <p className="text-xs text-stone-600 mt-0.5">
+                {formatRelasiValue(confirmGuest.relasi || '') || 'Tanpa relasi'} • Souvenir:{' '}
+                <strong>{formatSouvenirValue(confirmGuest.souvenir || '') || '-'}</strong>
+              </p>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 justify-end">
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
-                onClick={() => setConfirmGuest(null)}
+                type="button"
                 disabled={confirmLoading}
-                className="px-4 py-2.5 text-sm font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-300 rounded-xl transition cursor-pointer"
+                onClick={() => setConfirmGuest(null)}
+                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
               >
                 Batal
               </button>
 
               {confirmGuest.keterangan ? (
                 <button
-                  onClick={() => handleConfirmAttendance(false)}
+                  type="button"
                   disabled={confirmLoading}
-                  className="px-4 py-2.5 text-sm font-semibold text-white bg-[#E11D48] hover:bg-[#BE123C] rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs hover:shadow"
+                  onClick={() => handleConfirmAttendance(false)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {confirmLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>Batalkan Status Hadir</span>
+                  {confirmLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Batalkan Status Hadir
                 </button>
               ) : (
                 <button
-                  onClick={() => handleConfirmAttendance(true)}
+                  type="button"
                   disabled={confirmLoading}
-                  className="px-4 py-2.5 text-sm font-semibold text-white bg-[#00A859] hover:bg-[#008F4C] border border-[#22C55E] rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  onClick={() => handleConfirmAttendance(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {confirmLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>Konfirmasi Hadir Sekarang</span>
+                  {confirmLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Tandai Hadir Sekarang
                 </button>
               )}
             </div>
@@ -1754,54 +1627,62 @@ export default function BukuTamuPage() {
       )}
 
       {isFormModalOpen && (
-        <div className="fixed inset-0 z-40 bg-[#4A0404]/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-[#F4A8BD] space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveForm}
+            className="w-full max-w-lg rounded-2xl bg-white p-5 sm:p-6 shadow-xl border border-rose-100 space-y-4"
+          >
+            <div className="flex items-start justify-between">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-[#B82548]">
-                  Data Undangan
-                </span>
-                <h2 className="text-lg font-bold text-[#4A0404]">
-                  {editingGuest ? 'Edit Data Tamu' : 'Tambah Tamu Manual'}
-                </h2>
+                <h3 className="text-base font-bold text-stone-900">
+                  {editingGuest ? 'Edit Data Tamu' : 'Tambah Tamu Baru'}
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Lengkapi informasi tamu undangan pernikahan
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsFormModalOpen(false)}
-                className="text-stone-400 hover:text-[#4A0404] cursor-pointer"
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveForm} className="space-y-4">
+            <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-[#4A0404] mb-1.5">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
                   Nama Tamu *
                 </label>
                 <input
                   type="text"
                   required
                   value={formState.nama}
-                  onChange={(e) => setFormState({ ...formState, nama: e.target.value })}
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, nama: e.target.value }))
+                  }
                   placeholder="Contoh: Budi Santoso & Keluarga"
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B82548]"
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-rose-400"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A0404] mb-1.5">
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
                     Relasi
                   </label>
                   <input
                     type="text"
-                    list="relasi-form-options"
+                    list="relasi-options"
                     value={formState.relasi}
-                    onChange={(e) => setFormState({ ...formState, relasi: e.target.value })}
-                    placeholder="Pilih atau ketik relasi (boleh kosong)"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B82548]"
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, relasi: e.target.value }))
+                    }
+                    placeholder="Pilih atau ketik relasi"
+                    className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-rose-400"
                   />
-                  <datalist id="relasi-form-options">
+                  <datalist id="relasi-options">
                     {uniqueRelasi.map((rel) => (
                       <option key={rel} value={rel} />
                     ))}
@@ -1809,108 +1690,108 @@ export default function BukuTamuPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#4A0404] mb-1.5">
-                    Info
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Info (VIP / NON)
                   </label>
-                  <input
-                    type="text"
-                    list="info-form-options"
+                  <select
                     value={formState.info}
-                    onChange={(e) => setFormState({ ...formState, info: e.target.value })}
-                    placeholder="VIP atau NON (boleh kosong)"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B82548]"
-                  />
-                  <datalist id="info-form-options">
-                    {uniqueInfo.map((inf) => (
-                      <option key={inf} value={inf} />
-                    ))}
-                  </datalist>
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, info: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-rose-400 bg-white"
+                  >
+                    <option value="">- Kosong -</option>
+                    <option value="VIP">VIP</option>
+                    <option value="NON">NON</option>
+                  </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#4A0404] mb-1.5">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
                   Souvenir
                 </label>
-                <input
-                  type="text"
-                  list="souvenir-form-options"
+                <select
                   value={formState.souvenir}
-                  onChange={(e) => setFormState({ ...formState, souvenir: e.target.value })}
-                  placeholder="Kode A atau Kode B (boleh kosong)"
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B82548]"
-                />
-                <datalist id="souvenir-form-options">
-                  {uniqueSouvenir.map((s) => (
-                    <option key={s} value={s} />
+                  onChange={(e) =>
+                    setFormState((prev) => ({ ...prev, souvenir: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-rose-400 bg-white"
+                >
+                  <option value="">- Kosong -</option>
+                  {SOUVENIR_CODES.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </div>
 
-              <div className="flex items-center gap-2.5 pt-1">
+              <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
                 <input
-                  id="status-hadir-checkbox"
                   type="checkbox"
                   checked={formState.keterangan}
                   onChange={(e) =>
-                    setFormState({ ...formState, keterangan: e.target.checked })
+                    setFormState((prev) => ({ ...prev, keterangan: e.target.checked }))
                   }
-                  className="w-4 h-4 rounded border-[#F4A8BD] text-[#7F1D1D] focus:ring-[#B82548]"
+                  className="h-4 w-4 rounded border-stone-300 text-rose-700 focus:ring-rose-500"
                 />
-                <label
-                  htmlFor="status-hadir-checkbox"
-                  className="text-sm font-medium text-stone-700 cursor-pointer"
-                >
-                  Tandai langsung sebagai Sudah Hadir
-                </label>
-              </div>
+                <span className="text-xs sm:text-sm font-medium text-stone-700">
+                  Tandai sudah hadir
+                </span>
+              </label>
+            </div>
 
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-[#F4A8BD]/50">
-                <button
-                  type="button"
-                  onClick={() => setIsFormModalOpen(false)}
-                  className="px-4 py-2.5 text-sm font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-300 rounded-xl transition cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingForm}
-                  className="px-4 py-2.5 text-sm font-semibold text-white bg-[#00A859] hover:bg-[#008F4C] border border-[#22C55E] rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
-                >
-                  {savingForm && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingGuest ? 'Simpan Perubahan' : 'Simpan Tamu'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {deletingGuest && (
-        <div className="fixed inset-0 z-40 bg-[#4A0404]/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-[#F4A8BD] space-y-4">
-            <h2 className="text-lg font-bold text-[#4A0404]">Hapus Data Tamu?</h2>
-            <p className="text-sm text-stone-600">
-              Apakah Anda yakin ingin menghapus{' '}
-              <span className="font-semibold text-[#4A0404]">{deletingGuest.nama}</span> dari
-              daftar tamu? Tindakan ini tidak bisa dibatalkan.
-            </p>
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
               <button
-                onClick={() => setDeletingGuest(null)}
-                disabled={deletingLoading}
-                className="px-4 py-2 text-sm font-semibold text-stone-700 bg-white hover:bg-stone-50 border border-stone-300 rounded-xl transition cursor-pointer"
+                type="button"
+                disabled={savingForm}
+                onClick={() => setIsFormModalOpen(false)}
+                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
               >
                 Batal
               </button>
               <button
-                onClick={handleDeleteGuest}
-                disabled={deletingLoading}
-                className="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                type="submit"
+                disabled={savingForm}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                {deletingLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>Ya, Hapus</span>
+                {savingForm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {editingGuest ? 'Simpan Perubahan' : 'Simpan Tamu'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {deletingGuest && (
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl border border-rose-100 space-y-4">
+            <div>
+              <h3 className="text-base font-bold text-stone-900">Hapus Data Tamu?</h3>
+              <p className="text-xs text-stone-600 mt-1">
+                Tamu <strong className="text-stone-900">{deletingGuest.nama}</strong> akan
+                dihapus permanen dari daftar.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingLoading}
+                onClick={() => setDeletingGuest(null)}
+                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deletingLoading}
+                onClick={handleDeleteGuest}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {deletingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Hapus
               </button>
             </div>
           </div>
