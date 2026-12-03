@@ -1,4 +1,5 @@
 'use client';
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
@@ -25,7 +26,11 @@ import {
   RotateCcw,
   ChevronDown,
   FileText,
+  List,
+  Rows,
 } from 'lucide-react';
+
+const TABLE_ROW_LIMIT = 5;
 
 const DEFAULT_RELASI_OPTIONS = [
   'Keluarga wanita',
@@ -122,9 +127,19 @@ function pickColumnValue(row: Record<string, unknown>, candidates: string[]): st
 
 function parseChecklistStatus(raw: string): boolean {
   const clean = raw.trim().toLowerCase();
-  return ['1', 'true', 'ya', 'yes', 'hadir', 'v', '✓', '✔', 'check', 'checked', 'x'].includes(
-    clean
-  );
+  return [
+    '1',
+    'true',
+    'ya',
+    'yes',
+    'hadir',
+    'v',
+    '✓',
+    '✔',
+    'check',
+    'checked',
+    'x',
+  ].includes(clean);
 }
 
 export default function BukuTamuPage() {
@@ -136,6 +151,10 @@ export default function BukuTamuPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loadingGuests, setLoadingGuests] = useState(false);
+
+  // Menyimpan timestamp interaksi terbaru per guest.id saat dikonfirmasi hadir atau diedit
+  const [recentPriorityMap, setRecentPriorityMap] = useState<Record<string | number, number>>({});
+  const [showAllRows, setShowAllRows] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'hadir' | 'belum'>('all');
@@ -157,6 +176,13 @@ export default function BukuTamuPage() {
   const [importing, setImporting] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const bumpGuestToTop = (guestId: string | number) => {
+    setRecentPriorityMap((prev) => ({
+      ...prev,
+      [guestId]: Date.now(),
+    }));
+  };
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ type, text });
@@ -195,7 +221,6 @@ export default function BukuTamuPage() {
       .select('*')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false });
-
     if (error) {
       showToast('error', `Gagal memuat data tamu: ${error.message}`);
     } else if (data) {
@@ -211,12 +236,10 @@ export default function BukuTamuPage() {
     const init = async () => {
       const { data } = await supabase.auth.getSession();
       if (!isMounted) return;
-
       if (!data.session) {
         router.replace('/login');
         return;
       }
-
       setUserEmail(data.session.user.email ?? 'Panitia');
       setCheckingAuth(false);
       await fetchGuests();
@@ -233,6 +256,7 @@ export default function BukuTamuPage() {
               setGuests((prev) =>
                 prev.map((g) => (g.id === updated.id ? { ...g, ...updated } : g))
               );
+              bumpGuestToTop(updated.id);
             } else if (payload.eventType === 'INSERT' && payload.new) {
               const inserted = payload.new as Guest;
               setGuests((prev) => {
@@ -337,9 +361,28 @@ export default function BukuTamuPage() {
     setSouvenirFilter('all');
   };
 
+  // Urutkan tamu yang baru diubah/dikonfirmasi hadir ke paling atas, tanpa menghilangkan urutan bawaan lainnya
+  const prioritizedGuests = useMemo(() => {
+    return guests
+      .map((guest, originalIndex) => ({
+        guest,
+        originalIndex,
+        priorityTs: recentPriorityMap[guest.id] ?? 0,
+      }))
+      .sort((a, b) => {
+        if (a.priorityTs > 0 || b.priorityTs > 0) {
+          if (a.priorityTs !== b.priorityTs) {
+            return b.priorityTs - a.priorityTs;
+          }
+        }
+        return a.originalIndex - b.originalIndex;
+      })
+      .map((item) => item.guest);
+  }, [guests, recentPriorityMap]);
+
   const filteredGuests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return guests.filter((g) => {
+    return prioritizedGuests.filter((g) => {
       const infoLabel = formatInfoVipValue(g.info || '');
       const souvenirLabel = formatSouvenirValue(g.souvenir || '');
       const relasiLabel = formatRelasiValue(g.relasi || '');
@@ -370,12 +413,25 @@ export default function BukuTamuPage() {
 
       return matchSearch && matchStatus && matchRelasi && matchInfo && matchSouvenir;
     });
-  }, [guests, searchQuery, statusFilter, relasiFilter, infoFilter, souvenirFilter]);
+  }, [
+    prioritizedGuests,
+    searchQuery,
+    statusFilter,
+    relasiFilter,
+    infoFilter,
+    souvenirFilter,
+  ]);
+
+  // Batasi maksimal 5 baris secara default; tampilkan semua saat filter/search aktif atau tombol "Tampilkan Semua" ditekan
+  const shouldShowAll = hasActiveFilter || showAllRows;
+  const displayedGuests = useMemo(() => {
+    if (shouldShowAll) return filteredGuests;
+    return filteredGuests.slice(0, TABLE_ROW_LIMIT);
+  }, [filteredGuests, shouldShowAll]);
 
   const handleConfirmAttendance = async (targetKeterangan: boolean) => {
     if (!confirmGuest) return;
     setConfirmLoading(true);
-
     const ok = await ensureAuthenticated();
     if (!ok) {
       setConfirmLoading(false);
@@ -393,7 +449,6 @@ export default function BukuTamuPage() {
       .eq('id', confirmGuest.id);
 
     setConfirmLoading(false);
-
     if (error) {
       showToast('error', `Gagal memperbarui kehadiran: ${error.message}`);
       return;
@@ -406,6 +461,7 @@ export default function BukuTamuPage() {
           : item
       )
     );
+    bumpGuestToTop(confirmGuest.id);
 
     showToast(
       'success',
@@ -446,7 +502,6 @@ export default function BukuTamuPage() {
       showToast('error', 'Nama tamu wajib diisi.');
       return;
     }
-
     setSavingForm(true);
     const ok = await ensureAuthenticated();
     if (!ok) {
@@ -462,7 +517,6 @@ export default function BukuTamuPage() {
       const nextWaktu = formState.keterangan
         ? editingGuest.waktu || new Date().toISOString()
         : null;
-
       const { error } = await supabase
         .from('guests')
         .update({
@@ -476,7 +530,6 @@ export default function BukuTamuPage() {
         .eq('id', editingGuest.id);
 
       setSavingForm(false);
-
       if (error) {
         showToast('error', `Gagal mengedit tamu: ${error.message}`);
         return;
@@ -497,7 +550,7 @@ export default function BukuTamuPage() {
             : item
         )
       );
-
+      bumpGuestToTop(editingGuest.id);
       showToast('success', `Data tamu "${cleanNama}" berhasil diperbarui.`);
       setIsFormModalOpen(false);
     } else {
@@ -514,7 +567,6 @@ export default function BukuTamuPage() {
         .select();
 
       setSavingForm(false);
-
       if (error) {
         showToast('error', `Gagal menambah tamu: ${error.message}`);
         return;
@@ -529,7 +581,6 @@ export default function BukuTamuPage() {
       } else {
         await fetchGuests();
       }
-
       showToast('success', `Tamu "${cleanNama}" berhasil ditambahkan.`);
       setIsFormModalOpen(false);
     }
@@ -538,7 +589,6 @@ export default function BukuTamuPage() {
   const handleDeleteGuest = async () => {
     if (!deletingGuest) return;
     setDeletingLoading(true);
-
     const ok = await ensureAuthenticated();
     if (!ok) {
       setDeletingLoading(false);
@@ -551,13 +601,17 @@ export default function BukuTamuPage() {
       .eq('id', deletingGuest.id);
 
     setDeletingLoading(false);
-
     if (error) {
       showToast('error', `Gagal menghapus tamu: ${error.message}`);
       return;
     }
 
     setGuests((prev) => prev.filter((g) => g.id !== deletingGuest.id));
+    setRecentPriorityMap((prev) => {
+      const next = { ...prev };
+      delete next[deletingGuest.id];
+      return next;
+    });
     showToast('success', `Tamu "${deletingGuest.nama}" telah dihapus.`);
     setDeletingGuest(null);
   };
@@ -565,7 +619,6 @@ export default function BukuTamuPage() {
   const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setImporting(true);
     try {
       const ok = await ensureAuthenticated();
@@ -610,7 +663,7 @@ export default function BukuTamuPage() {
           const infoRaw = pickColumnValue(row, [
             'info',
             'vip',
-            'vip/non',
+            'vip/ non',
             'undangan',
             'jenis undangan',
           ]);
@@ -661,7 +714,8 @@ export default function BukuTamuPage() {
       );
       await fetchGuests();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Terjadi kesalahan saat membaca file.';
+      const msg =
+        err instanceof Error ? err.message : 'Terjadi kesalahan saat membaca file.';
       showToast('error', `Import gagal: ${msg}`);
     } finally {
       setImporting(false);
@@ -669,8 +723,10 @@ export default function BukuTamuPage() {
     }
   };
 
+  // Export tetap menggunakan seluruh data (bukan hanya 5 baris tampilan tabel)
   const rowsToExport = useMemo(() => {
-    return (hasActiveFilter ? filteredGuests : guests).map((g, index) => {
+    const sourceList = hasActiveFilter ? filteredGuests : guests;
+    return sourceList.map((g, index) => {
       const isHadir = Boolean(g.keterangan);
       return {
         no: index + 1,
@@ -771,7 +827,6 @@ export default function BukuTamuPage() {
     const pageHeight = doc.internal.pageSize.getHeight();
     const marginX = 14;
     const contentWidth = pageWidth - marginX * 2;
-
     const now = new Date();
     const nowLabel = now.toLocaleString('id-ID', {
       dateStyle: 'full',
@@ -782,7 +837,6 @@ export default function BukuTamuPage() {
       month: 'long',
       year: 'numeric',
     });
-
     const vipCount = rowsToExport.filter((r) => r.info === 'VIP').length;
     const scopeLabel = hasActiveFilter
       ? 'Data Terfilter (Sesuai Pencarian / Filter Aktif)'
@@ -828,16 +882,13 @@ export default function BukuTamuPage() {
     doc.setDrawColor(244, 168, 189);
     doc.setLineWidth(0.35);
     doc.roundedRect(marginX, cardY, cardW, cardH, 2.5, 2.5, 'FD');
-
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
     doc.setTextColor(136, 19, 55);
     doc.text('TOTAL UNDANGAN', marginX + 4, cardY + 5.5);
-
     doc.setFontSize(13);
     doc.setTextColor(59, 10, 18);
     doc.text(`${exportStats.total}`, marginX + 4, cardY + 13.5);
-
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(127, 29, 29);
@@ -847,13 +898,11 @@ export default function BukuTamuPage() {
     doc.setFillColor(240, 253, 244);
     doc.setDrawColor(134, 239, 172);
     doc.roundedRect(c2X, cardY, cardW, cardH, 2.5, 2.5, 'FD');
-
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
     doc.setTextColor(21, 128, 61);
     doc.text('SUDAH HADIR', c2X + 4, cardY + 5.5);
     doc.text(`${exportStats.persen}%`, c2X + cardW - 4, cardY + 5.5, { align: 'right' });
-
     doc.setFontSize(13);
     doc.setTextColor(20, 83, 45);
     doc.text(`${exportStats.hadir}`, c2X + 4, cardY + 12.2);
@@ -874,16 +923,13 @@ export default function BukuTamuPage() {
     doc.setFillColor(255, 251, 235);
     doc.setDrawColor(252, 211, 77);
     doc.roundedRect(c3X, cardY, cardW, cardH, 2.5, 2.5, 'FD');
-
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
     doc.setTextColor(146, 64, 14);
     doc.text('BELUM HADIR', c3X + 4, cardY + 5.5);
-
     doc.setFontSize(13);
     doc.setTextColor(120, 53, 15);
     doc.text(`${exportStats.belum}`, c3X + 4, cardY + 13.5);
-
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(146, 64, 14);
@@ -894,7 +940,6 @@ export default function BukuTamuPage() {
     doc.setFontSize(9.5);
     doc.setTextColor(59, 10, 18);
     doc.text('Rincian Daftar Tamu & Status Kehadiran', marginX, tableTitleY);
-
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(120, 113, 108);
@@ -953,23 +998,23 @@ export default function BukuTamuPage() {
           if (data.column.index === 5) {
             const val = String(data.cell.raw || '');
             if (val === 'Hadir') {
-              data.cell.styles.fillColor = [220, 252, 231];
-              data.cell.styles.textColor = [21, 128, 61];
-              data.cell.styles.fontStyle = 'bold';
+              data.cell.fillColor = [220, 252, 231];
+              data.cell.textColor = [21, 128, 61];
+              data.cell.fontStyle = 'bold';
             } else {
-              data.cell.styles.fillColor = [254, 249, 195];
-              data.cell.styles.textColor = [146, 64, 14];
-              data.cell.styles.fontStyle = 'bold';
+              data.cell.fillColor = [254, 249, 195];
+              data.cell.textColor = [146, 64, 14];
+              data.cell.fontStyle = 'bold';
             }
           }
           if (data.column.index === 3) {
             const infoVal = String(data.cell.raw || '');
             if (infoVal === 'VIP') {
-              data.cell.styles.fillColor = [59, 10, 18];
-              data.cell.styles.textColor = [255, 255, 255];
-              data.cell.styles.fontStyle = 'bold';
+              data.cell.fillColor = [59, 10, 18];
+              data.cell.textColor = [255, 255, 255];
+              data.cell.fontStyle = 'bold';
             } else if (infoVal === 'NON') {
-              data.cell.styles.textColor = [87, 83, 78];
+              data.cell.textColor = [87, 83, 78];
             }
           }
         }
@@ -980,7 +1025,6 @@ export default function BukuTamuPage() {
       (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? 120;
     const signatureBlockHeight = 36;
     let sigY = lastTableY + 8;
-
     if (sigY + signatureBlockHeight > pageHeight - 14) {
       doc.addPage();
       sigY = 22;
@@ -1017,7 +1061,7 @@ export default function BukuTamuPage() {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(87, 83, 78);
-    doc.text('(                                        )', signColX + 31, sigY + 28.5, {
+    doc.text('( ______________________ )', signColX + 31, sigY + 28.5, {
       align: 'center',
     });
 
@@ -1045,7 +1089,6 @@ export default function BukuTamuPage() {
       doc.setDrawColor(231, 229, 228);
       doc.setLineWidth(0.2);
       doc.line(marginX, footerY - 3.5, pageWidth - marginX, footerY - 3.5);
-
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
       doc.setTextColor(120, 113, 108);
@@ -1119,7 +1162,6 @@ export default function BukuTamuPage() {
               Realtime
             </span>
           </div>
-
           <div className="flex items-center gap-2 shrink-0">
             <span className="hidden lg:inline text-xs font-medium text-[#7F1D1D]/80 pr-2.5 border-r border-[#F4A8BD]/70">
               {userEmail}
@@ -1234,7 +1276,7 @@ export default function BukuTamuPage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept=".xlsx, .xls, .csv"
                 onChange={handleImportExcel}
                 className="hidden"
               />
@@ -1265,7 +1307,6 @@ export default function BukuTamuPage() {
                     }`}
                   />
                 </button>
-
                 {exportMenuOpen && (
                   <div className="absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 sm:w-56 rounded-2xl bg-white border border-[#F4A8BD] shadow-xl py-1.5 z-30">
                     <button
@@ -1283,7 +1324,6 @@ export default function BukuTamuPage() {
                         </p>
                       </div>
                     </button>
-
                     <button
                       type="button"
                       onClick={handleExportPdf}
@@ -1389,14 +1429,34 @@ export default function BukuTamuPage() {
         </section>
 
         <section className="rounded-2xl bg-white border border-[#F4A8BD]/80 shadow-sm hover:shadow-md hover:border-[#B82548]/65 hover:ring-1 hover:ring-[#9F1239]/15 transition-all duration-200 overflow-hidden">
-          <div className="px-4 sm:px-5 py-3 bg-[#FFF5F8] border-b border-[#F4A8BD]/70 flex items-center justify-between gap-2 text-xs text-[#7F1D1D]">
-            <span>
-              Menampilkan <strong className="text-[#4A0404]">{filteredGuests.length}</strong>{' '}
-              dari <strong className="text-[#4A0404]">{stats.total}</strong> tamu
-            </span>
-            <span className="hidden lg:inline text-[#B82548]">
-              Klik tombol status pada kolom Keterangan untuk mencatat kehadiran
-            </span>
+          <div className="px-4 sm:px-5 py-3 bg-[#FFF5F8] border-b border-[#F4A8BD]/70 flex items-center justify-between gap-3 text-xs text-[#7F1D1D]">
+            <div className="min-w-0">
+              <span>
+                Menampilkan <strong className="text-[#4A0404]">{displayedGuests.length}</strong>{' '}
+                dari <strong className="text-[#4A0404]">{filteredGuests.length}</strong> hasil
+                {hasActiveFilter ? ` (${stats.total} total tamu)` : ' tamu'}
+              </span>
+            </div>
+
+            {filteredGuests.length > TABLE_ROW_LIMIT && !hasActiveFilter && (
+              <button
+                type="button"
+                onClick={() => setShowAllRows((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white hover:bg-[#FFF2F6] text-[#9F1239] border border-[#F4A8BD] text-xs font-semibold transition cursor-pointer shadow-2xs shrink-0"
+              >
+                {showAllRows ? (
+                  <>
+                    <Rows className="w-3.5 h-3.5 text-[#E11D48]" />
+                    <span>Batasi {TABLE_ROW_LIMIT} Baris</span>
+                  </>
+                ) : (
+                  <>
+                    <List className="w-3.5 h-3.5 text-[#E11D48]" />
+                    <span>Tampilkan Semua ({filteredGuests.length})</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
           {/* Tampilan Kartu Khusus HP / Mobile */}
@@ -1406,14 +1466,14 @@ export default function BukuTamuPage() {
                 <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#B82548]" />
                 Memuat daftar tamu...
               </div>
-            ) : filteredGuests.length === 0 ? (
+            ) : displayedGuests.length === 0 ? (
               <div className="py-12 px-4 text-center text-xs text-[#7F1D1D]">
                 {guests.length === 0
                   ? 'Belum ada data tamu. Klik "Import Excel" atau "Tambah Tamu" untuk memulai.'
                   : 'Tidak ada data tamu yang cocok dengan pencarian atau filter.'}
               </div>
             ) : (
-              filteredGuests.map((guest, index) => {
+              displayedGuests.map((guest, index) => {
                 const infoBadge = formatInfoVipValue(guest.info || '');
                 const souvenirLabel = formatSouvenirValue(guest.souvenir || '');
                 const relasiLabel = formatRelasiValue(guest.relasi || '');
@@ -1447,7 +1507,6 @@ export default function BukuTamuPage() {
                             </span>
                           )}
                         </div>
-
                         <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs">
                           {relasiLabel && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#FFF5F8] border border-[#F4A8BD] text-[#7F1D1D] text-[11px] font-medium">
@@ -1514,17 +1573,17 @@ export default function BukuTamuPage() {
 
           {/* Tampilan Tabel Tablet & Desktop */}
           <div className="hidden md:block overflow-x-auto max-h-[68vh]">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[820px] text-left border-collapse">
               <thead className="sticky top-0 z-10 shadow-2xs">
                 <tr className="bg-[#E11D48] text-white border-b border-[#BE123C] text-[11px] font-semibold uppercase tracking-wider">
-                  <th className="py-3.5 px-4 w-14 text-center">No</th>
-                  <th className="py-3.5 px-4">Nama Tamu</th>
-                  <th className="py-3.5 px-4">Relasi</th>
-                  <th className="py-3.5 px-4">Info</th>
-                  <th className="py-3.5 px-4">Souvenir</th>
-                  <th className="py-3.5 px-4">Keterangan</th>
-                  <th className="py-3.5 px-4">Waktu Hadir</th>
-                  <th className="py-3.5 px-4 text-right">Aksi</th>
+                  <th className="py-3.5 px-3 w-12 text-center whitespace-nowrap">No</th>
+                  <th className="py-3.5 px-4 min-w-[230px]">Nama Tamu</th>
+                  <th className="py-3.5 px-4 min-w-[170px]">Relasi</th>
+                  <th className="py-3.5 px-3 w-20 whitespace-nowrap">Info</th>
+                  <th className="py-3.5 px-3 min-w-[115px] whitespace-nowrap">Souvenir</th>
+                  <th className="py-3.5 px-3 w-32 whitespace-nowrap">Keterangan</th>
+                  <th className="py-3.5 px-3 w-28 whitespace-nowrap">Waktu Hadir</th>
+                  <th className="py-3.5 px-3 w-24 text-right whitespace-nowrap">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F4A8BD]/45 text-sm">
@@ -1535,7 +1594,7 @@ export default function BukuTamuPage() {
                       Memuat daftar tamu...
                     </td>
                   </tr>
-                ) : filteredGuests.length === 0 ? (
+                ) : displayedGuests.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-14 text-center text-[#7F1D1D] bg-white">
                       {guests.length === 0
@@ -1544,7 +1603,7 @@ export default function BukuTamuPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredGuests.map((guest, index) => {
+                  displayedGuests.map((guest, index) => {
                     const isEven = index % 2 === 1;
                     const infoBadge = formatInfoVipValue(guest.info || '');
                     const souvenirLabel = formatSouvenirValue(guest.souvenir || '');
@@ -1562,24 +1621,24 @@ export default function BukuTamuPage() {
                             : 'border-l-4 border-l-transparent hover:border-l-[#B82548]'
                         }`}
                       >
-                        <td className="py-3.5 px-4 text-center text-xs font-semibold text-[#B82548]">
+                        <td className="py-3.5 px-3 text-center text-xs font-semibold text-[#B82548] whitespace-nowrap">
                           {index + 1}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 min-w-[230px]">
                           <span className="font-semibold text-[#4A0404] text-[15px] group-hover/row:text-[#9F1239] transition-colors">
                             {guest.nama}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 min-w-[170px]">
                           {relasiLabel ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-[#F4A8BD] group-hover/row:border-[#B82548]/60 text-[#7F1D1D] text-xs font-medium shadow-2xs transition-colors">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-[#F4A8BD] group-hover/row:border-[#B82548]/60 text-[#7F1D1D] text-xs font-medium shadow-2xs transition-colors whitespace-nowrap">
                               {relasiLabel}
                             </span>
                           ) : (
                             <span className="text-stone-400">-</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-3 whitespace-nowrap">
                           {infoBadge ? (
                             <span
                               className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold tracking-wide border shadow-2xs ${
@@ -1594,7 +1653,7 @@ export default function BukuTamuPage() {
                             <span className="text-stone-400">-</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-stone-700">
+                        <td className="py-3.5 px-3 text-stone-700 whitespace-nowrap">
                           {souvenirLabel ? (
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7F1D1D] bg-[#FFF0F4] border border-[#F4A8BD] group-hover/row:border-[#B82548]/60 px-2.5 py-1 rounded-lg shadow-2xs transition-colors">
                               <Sparkles className="w-3 h-3 text-[#B82548]" />
@@ -1604,10 +1663,10 @@ export default function BukuTamuPage() {
                             <span className="text-stone-400">-</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-3 whitespace-nowrap">
                           <button
                             onClick={() => setConfirmGuest(guest)}
-                            className={`w-28 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer shadow-2xs ${
+                            className={`w-28 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer shadow-2xs ${
                               isHadir
                                 ? 'bg-[#00A859] text-white border border-[#22C55E] hover:bg-[#008F4C]'
                                 : 'bg-white text-[#7F1D1D] border border-[#F4A8BD] hover:bg-[#FFF0F4]'
@@ -1626,10 +1685,10 @@ export default function BukuTamuPage() {
                             )}
                           </button>
                         </td>
-                        <td className="py-3.5 px-4 text-xs text-stone-600 font-mono">
+                        <td className="py-3.5 px-3 text-xs text-stone-600 font-mono whitespace-nowrap">
                           {formatWaktu(guest.waktu)}
                         </td>
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="py-3.5 px-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
                             <button
                               onClick={() => openEditModal(guest)}
