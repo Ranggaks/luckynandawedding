@@ -39,17 +39,30 @@ const DEFAULT_RELASI_OPTIONS = [
   'Teman nanda',
 ];
 
-const SOUVENIR_OPTIONS = ['Biru', 'Coklat'] as const;
+const SOUVENIR_CODES = ['Kode A', 'Kode B'] as const;
 
 function formatSouvenirValue(raw: string): string {
   const clean = raw.trim();
   if (!clean || clean === '-') return '';
   const normalized = clean.toLowerCase();
-  if (normalized === 'biru' || normalized.includes('biru')) {
-    return 'Biru';
+  if (
+    normalized === 'a' ||
+    normalized === 'kode a' ||
+    normalized.startsWith('kode a ') ||
+    normalized.startsWith('kode a(') ||
+    normalized.includes('botol')
+  ) {
+    return 'Kode A';
   }
-  if (normalized === 'coklat' || normalized.includes('coklat')) {
-    return 'Coklat';
+  if (
+    normalized === 'b' ||
+    normalized === 'kode b' ||
+    normalized.startsWith('kode b') ||
+    normalized.startsWith('kode b(') ||
+    normalized.includes('parutan') ||
+    normalized.includes('kelapa')
+  ) {
+    return 'Kode B';
   }
   return clean;
 }
@@ -74,8 +87,8 @@ function formatInfoVipValue(raw: string): string {
   if (['VIP', 'YA', 'YES', 'TRUE', '1', 'V'].includes(upper)) {
     return 'VIP';
   }
-  if (['UMUM', 'NON', 'NO', 'FALSE', '0', 'TIDAK'].includes(upper)) {
-    return 'UMUM';
+  if (['NON', 'NO', 'FALSE', '0', 'TIDAK'].includes(upper)) {
+    return 'NON';
   }
   return clean;
 }
@@ -294,7 +307,7 @@ export default function BukuTamuPage() {
   const uniqueInfo = useMemo(() => {
     const map = new Map<string, string>([
       ['vip', 'VIP'],
-      ['umum', 'UMUM'],
+      ['non', 'NON'],
     ]);
     guests.forEach((g) => {
       const formatted = formatInfoVipValue(g.info || '');
@@ -310,7 +323,7 @@ export default function BukuTamuPage() {
 
   const uniqueSouvenir = useMemo(() => {
     const map = new Map<string, string>();
-    SOUVENIR_OPTIONS.forEach((s) => {
+    SOUVENIR_CODES.forEach((s) => {
       map.set(s.toLowerCase(), s);
     });
     guests.forEach((g) => {
@@ -649,9 +662,8 @@ export default function BukuTamuPage() {
 
           const infoRaw = pickColumnValue(row, [
             'info',
-            'tamu',
             'vip',
-            'vip/ umum',
+            'vip/ non',
             'undangan',
             'jenis undangan',
           ]);
@@ -1001,7 +1013,7 @@ export default function BukuTamuPage() {
               data.cell.fillColor = [59, 10, 18];
               data.cell.textColor = [255, 255, 255];
               data.cell.fontStyle = 'bold';
-            } else if (infoVal === 'UMUM') {
+            } else if (infoVal === 'NON') {
               data.cell.textColor = [87, 83, 78];
             }
           }
@@ -1855,7 +1867,7 @@ export default function BukuTamuPage() {
                     list="info-form-options"
                     value={formState.info}
                     onChange={(e) => setFormState({ ...formState, info: e.target.value })}
-                    placeholder="VIP atau UMUM (boleh kosong)"
+                    placeholder="VIP atau NON (boleh kosong)"
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B82548]"
                   />
                   <datalist id="info-form-options">
@@ -1875,7 +1887,7 @@ export default function BukuTamuPage() {
                   list="souvenir-form-options"
                   value={formState.souvenir}
                   onChange={(e) => setFormState({ ...formState, souvenir: e.target.value })}
-                  placeholder="Biru atau Coklat (boleh kosong)"
+                  placeholder="Kode A atau Kode B (boleh kosong)"
                   className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#F4A8BD] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B82548]"
                 />
                 <datalist id="souvenir-form-options">
