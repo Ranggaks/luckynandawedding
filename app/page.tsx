@@ -503,12 +503,14 @@ export default function BukuTamuPage() {
   const isDesktop = useIsDesktop();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const priorityCounterRef = useRef(0);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loadingGuests, setLoadingGuests] = useState(false);
 
+  // Menyimpan nomor urutan prioritas tertinggi (semakin besar = semakin di paling atas)
   const [recentPriorityMap, setRecentPriorityMap] = useState<
     Record<string | number, number>
   >({});
@@ -539,10 +541,14 @@ export default function BukuTamuPage() {
     text: string;
   } | null>(null);
 
+  // Selalu menaikkan urutan prioritas agar tamu yang baru ditambah, dikonfirmasi, atau diubah tampil di paling atas
   const bumpGuestToTop = useCallback((guestId: string | number) => {
+    priorityCounterRef.current += 1;
+    const nextRank = Math.max(Date.now(), priorityCounterRef.current);
+    priorityCounterRef.current = nextRank;
     setRecentPriorityMap((prev) => ({
       ...prev,
-      [guestId]: Date.now(),
+      [guestId]: nextRank,
     }));
   }, []);
 
@@ -629,9 +635,16 @@ export default function BukuTamuPage() {
                 if (prev.some((g) => g.id === inserted.id)) return prev;
                 return [inserted, ...prev];
               });
+              bumpGuestToTop(inserted.id);
             } else if (payload.eventType === 'DELETE' && payload.old) {
               const deleted = payload.old as { id: string | number };
               setGuests((prev) => prev.filter((g) => g.id !== deleted.id));
+              setRecentPriorityMap((prev) => {
+                if (!(deleted.id in prev)) return prev;
+                const next = { ...prev };
+                delete next[deleted.id];
+                return next;
+              });
             }
           }
         )
@@ -749,22 +762,22 @@ export default function BukuTamuPage() {
         isHadir,
         searchTargetLower,
         originalIndex,
-        priorityTs: hasPriority ? recentPriorityMap[guest.id] ?? 0 : 0,
+        priorityRank: hasPriority ? recentPriorityMap[guest.id] ?? 0 : 0,
       };
     });
 
     if (hasPriority) {
       list.sort((a, b) => {
-        if (a.priorityTs > 0 || b.priorityTs > 0) {
-          if (a.priorityTs !== b.priorityTs) {
-            return b.priorityTs - a.priorityTs;
+        if (a.priorityRank > 0 || b.priorityRank > 0) {
+          if (a.priorityRank !== b.priorityRank) {
+            return b.priorityRank - a.priorityRank;
           }
         }
         return a.originalIndex - b.originalIndex;
       });
     }
 
-    return list.map(({ originalIndex, priorityTs, ...rest }) => rest);
+    return list.map(({ originalIndex, priorityRank, ...rest }) => rest);
   }, [guests, recentPriorityMap]);
 
   // Pencarian Nama Tamu dan Relasi, menampilkan seluruh kecocokan tanpa batas
@@ -952,6 +965,7 @@ export default function BukuTamuPage() {
           if (prev.some((g) => g.id === created.id)) return prev;
           return [created, ...prev];
         });
+        bumpGuestToTop(created.id);
       } else {
         await fetchGuests();
       }
